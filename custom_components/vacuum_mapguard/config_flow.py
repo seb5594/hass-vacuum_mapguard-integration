@@ -12,6 +12,8 @@ from homeassistant.helpers.selector import (
     EntityFilterSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
+    ObjectSelector,
+    ObjectSelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -19,7 +21,16 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .const import CONF_ORIGINAL_ENTITY_ID, CONF_SOURCE_ID, CONF_START_ROOMS, DOMAIN
+from .const import (
+    CONF_ORIGINAL_ENTITY_ID,
+    CONF_SOURCE_ID,
+    CONF_START_ROOMS,
+    CONF_START_ROOMS_ORDER,
+    DOMAIN,
+    START_ROOMS_ORDER_BASE_AT_END,
+    START_ROOMS_ORDER_BASE_AT_START,
+    START_ROOMS_ORDER_MANUAL,
+)
 from .entity_swap import VACUUM_DOMAIN, get_source, get_vacuum_entity, sorted_by_id
 
 
@@ -43,41 +54,142 @@ async def _async_get_rooms(hass: HomeAssistant, entity_id: str) -> list[Segment]
         return []
 
 
-class _SortableSelect(SelectSelector):
-    """A select whose chips the user can drag into order.
-
-    Home Assistant's frontend can reorder the chips of a multiple select, but the
-    backend schema doesn't list that option yet, so it is added after validation.
-    Frontends without the feature show the chips in the order they were picked.
-    """
-
-    def __init__(self, config: SelectSelectorConfig) -> None:
-        super().__init__(config)
-        self.config["reorder"] = True
+def _preset_room_ids(rooms: list[Segment], scheme: str) -> list[str]:
+    """Return the room IDs in the selected preset order."""
+    room_ids = [room.id for room in rooms]
+    if scheme == START_ROOMS_ORDER_BASE_AT_START:
+        return list(reversed(room_ids))
+    return room_ids
 
 
-def _rooms_schema(rooms: list[Segment], chosen: list[str]) -> vol.Schema:
-    """A sortable list of room names, filled with the order Start would clean them in now."""
-    picker = _SortableSelect(
+def _room_order_scheme(options: dict[str, Any]) -> str:
+    """Return the saved scheme, treating older custom lists as manual."""
+    scheme = options.get(CONF_START_ROOMS_ORDER)
+    if isinstance(scheme, str) and scheme in {
+        START_ROOMS_ORDER_BASE_AT_END,
+        START_ROOMS_ORDER_BASE_AT_START,
+        START_ROOMS_ORDER_MANUAL,
+    }:
+        return scheme
+    if options.get(CONF_START_ROOMS):
+        return START_ROOMS_ORDER_MANUAL
+    return START_ROOMS_ORDER_BASE_AT_END
+
+
+def _room_ids_from_input(user_input: dict[str, Any], rooms: list[Segment]) -> list[str]:
+    """Read the room IDs from the ordered object rows and discard duplicates."""
+    valid_ids = {room.id for room in rooms}
+    chosen: list[str] = []
+    for item in user_input.get(CONF_START_ROOMS) or []:
+        room_id = item.get("room_id") if isinstance(item, dict) else item
+        if isinstance(room_id, str) and room_id in valid_ids and room_id not in chosen:
+            chosen.append(room_id)
+    return chosen
+
+
+def _displayed_room_ids(
+    rooms: list[Segment], chosen: list[str], scheme: str
+) -> list[str]:
+    """Return the room rows shown in the form, in their current order."""
+    valid_ids = {room.id for room in rooms}
+    selected = [room_id for room_id in chosen if room_id in valid_ids]
+    return selected or _preset_room_ids(rooms, scheme)
+
+
+def _rooms_schema(rooms: list[Segment], chosen: list[str], scheme: str) -> vol.Schema:
+    """Show the scheme selector above a reorderable row for each room."""
+    room_picker = SelectSelector(
         SelectSelectorConfig(
             options=[SelectOptionDict(value=room.id, label=room.name) for room in rooms],
-            multiple=True,
             mode=SelectSelectorMode.DROPDOWN,
         )
     )
-    suggestion = chosen or [room.id for room in rooms]
+    ordered_rooms = ObjectSelector(
+        ObjectSelectorConfig(
+            fields={"room_id": {"selector": room_picker, "required": True}},
+            label_field="room_id",
+            multiple=True,
+            translation_key="ordered_room",
+        )
+    )
+    order_scheme = SelectSelector(
+        SelectSelectorConfig(
+            options=[
+                START_ROOMS_ORDER_BASE_AT_END,
+                START_ROOMS_ORDER_BASE_AT_START,
+                START_ROOMS_ORDER_MANUAL,
+            ],
+            mode=SelectSelectorMode.DROPDOWN,
+            translation_key="room_order",
+        )
+    )
+    suggestion = [{"room_id": room_id} for room_id in _displayed_room_ids(rooms, chosen, scheme)]
     return vol.Schema(
-        {vol.Optional(CONF_START_ROOMS, description={"suggested_value": suggestion}): picker}
+        {
+            vol.Required(
+                CONF_START_ROOMS_ORDER,
+                description={"suggested_value": scheme},
+            ): order_scheme,
+            vol.Optional(
+                CONF_START_ROOMS,
+                description={"suggested_value": suggestion},
+            ): ordered_rooms,
+        }
     )
 
 
-def _chosen_rooms(user_input: dict[str, Any], rooms: list[Segment]) -> dict[str, list[str]]:
-    """The options to store. The untouched default list is stored as nothing, so rooms
-    added to the map later are still cleaned."""
-    chosen = list(dict.fromkeys(user_input.get(CONF_START_ROOMS, [])))
-    if chosen == [room.id for room in rooms]:
-        return {}
-    return {CONF_START_ROOMS: chosen} if chosen else {}
+def _chosen_rooms(
+    user_input: dict[str, Any],
+    rooms: list[Segment],
+    current_scheme: str,
+    displayed_order: list[str],
+) -> dict[str, Any]:
+    """Store room order and scheme without changing how the vacuum runs it."""
+    scheme = user_input.get(CONF_START_ROOMS_ORDER, current_scheme)
+    if not isinstance(scheme, str) or scheme not in {
+        START_ROOMS_ORDER_BASE_AT_END,
+        START_ROOMS_ORDER_BASE_AT_START,
+        START_ROOMS_ORDER_MANUAL,
+    }:
+        scheme = current_scheme
+
+    chosen = _room_ids_from_input(user_input, rooms)
+    if not chosen:
+        # An empty selection has always meant "all rooms" in this integration.
+        if scheme == START_ROOMS_ORDER_MANUAL and CONF_START_ROOMS not in user_input:
+            chosen = displayed_order
+        else:
+            default_scheme = (
+                scheme if scheme != START_ROOMS_ORDER_MANUAL else START_ROOMS_ORDER_BASE_AT_END
+            )
+            chosen = _preset_room_ids(rooms, default_scheme)
+
+    # Changing only the dropdown should apply that preset to the selected rooms.
+    # If the row order itself changed, keep the user's order and mark it manual below.
+    if scheme != current_scheme and scheme != START_ROOMS_ORDER_MANUAL:
+        selected_ids = set(chosen)
+        unchanged_order = [room_id for room_id in displayed_order if room_id in selected_ids]
+        unchanged_order.extend(room_id for room_id in chosen if room_id not in displayed_order)
+        if chosen == unchanged_order:
+            chosen = [
+                room_id
+                for room_id in _preset_room_ids(rooms, scheme)
+                if room_id in selected_ids
+            ]
+
+    if scheme != START_ROOMS_ORDER_MANUAL:
+        selected_ids = set(chosen)
+        expected_order = [
+            room_id for room_id in _preset_room_ids(rooms, scheme) if room_id in selected_ids
+        ]
+        if chosen != expected_order:
+            scheme = START_ROOMS_ORDER_MANUAL
+
+    options: dict[str, Any] = {CONF_START_ROOMS_ORDER: scheme}
+    default_order = _preset_room_ids(rooms, START_ROOMS_ORDER_BASE_AT_END)
+    if chosen and chosen != default_order:
+        options[CONF_START_ROOMS] = chosen
+    return options
 
 
 class MapGuardConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -123,14 +235,28 @@ class MapGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         source = self._source
         assert source is not None
         rooms = await _async_get_rooms(self.hass, source.entity_id)
+        scheme = START_ROOMS_ORDER_BASE_AT_END
+        displayed_order = _displayed_room_ids(rooms, [], scheme)
         if user_input is None and rooms:
-            return self.async_show_form(step_id="rooms", data_schema=_rooms_schema(rooms, []))
+            return self.async_show_form(
+                step_id="rooms",
+                data_schema=_rooms_schema(rooms, [], scheme),
+            )
 
         state = self.hass.states.get(source.entity_id)
         return self.async_create_entry(
             title=state.name if state else source.entity_id,
             data={CONF_SOURCE_ID: source.id, CONF_ORIGINAL_ENTITY_ID: source.entity_id},
-            options=_chosen_rooms(user_input or {}, rooms),
+            options=(
+                _chosen_rooms(
+                    user_input,
+                    rooms,
+                    START_ROOMS_ORDER_BASE_AT_END,
+                    displayed_order,
+                )
+                if user_input is not None and rooms
+                else {}
+            ),
         )
 
 
@@ -145,8 +271,15 @@ class MapGuardOptionsFlow(OptionsFlow):
         rooms = await _async_get_rooms(self.hass, entity_id)
         if not rooms:
             return self.async_abort(reason="no_rooms")
-        if user_input is not None:
-            return self.async_create_entry(data=_chosen_rooms(user_input, rooms))
-
+        current_scheme = _room_order_scheme(self.config_entry.options)
         chosen = self.config_entry.options.get(CONF_START_ROOMS, [])
-        return self.async_show_form(step_id="init", data_schema=_rooms_schema(rooms, chosen))
+        displayed_order = _displayed_room_ids(rooms, chosen, current_scheme)
+        if user_input is not None:
+            return self.async_create_entry(
+                data=_chosen_rooms(user_input, rooms, current_scheme, displayed_order)
+            )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=_rooms_schema(rooms, chosen, current_scheme),
+        )

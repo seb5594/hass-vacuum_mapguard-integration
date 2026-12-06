@@ -30,7 +30,11 @@ from pytest_homeassistant_custom_component.common import (  # noqa: E402
     mock_platform,
 )
 
-from custom_components.vacuum_mapguard.const import DOMAIN  # noqa: E402
+from custom_components.vacuum_mapguard.const import (  # noqa: E402
+    CONF_START_ROOMS_ORDER,
+    DOMAIN,
+    START_ROOMS_ORDER_BASE_AT_END,
+)
 
 SOURCE_DOMAIN = "test_source"
 THREE_ROOMS = [Segment("1", "Kitchen"), Segment("2", "Hallway"), Segment("3", "Bedroom")]
@@ -121,7 +125,8 @@ async def _wrap(
     )
     if result["type"] == "form" and result["step_id"] == "rooms":
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"start_rooms": rooms} if rooms else {}
+            result["flow_id"],
+            {"start_rooms": [{"room_id": room_id} for room_id in rooms]} if rooms else {},
         )
     assert result["type"] == "create_entry", result
     await hass.async_block_till_done()
@@ -234,7 +239,7 @@ SCATTERED_ROOMS = [Segment("10", "Garage"), Segment("3", "Bedroom"), Segment("1"
 
 def _suggested_rooms(form: dict) -> list[str]:
     marker = next(key for key in form["data_schema"].schema if key == "start_rooms")
-    return marker.description["suggested_value"]
+    return [room["room_id"] for room in marker.description["suggested_value"]]
 
 
 async def test_config_flow_lists_the_rooms_of_the_vacuum_by_id(hass):
@@ -265,15 +270,24 @@ async def test_the_rooms_form_reaches_the_frontend_as_a_sortable_list(hass, hass
     form = await response.json()
 
     assert form["step_id"] == "rooms"
-    (field,) = form["data_schema"]
-    select = field["selector"]["select"]
-    assert select["multiple"] is True and select["reorder"] is True
+    order_field, rooms_field = form["data_schema"]
+    order_selector = order_field["selector"]["select"]
+    assert order_selector["translation_key"] == "room_order"
+    room_selector = rooms_field["selector"]["object"]
+    assert room_selector["multiple"] is True
+    assert room_selector["label_field"] == "room_id"
+    select = room_selector["fields"]["room_id"]["selector"]["select"]
     assert select["options"] == [
         {"value": "1", "label": "Kitchen"},
         {"value": "3", "label": "Bedroom"},
         {"value": "10", "label": "Garage"},
     ]
-    assert field["description"]["suggested_value"] == ["1", "3", "10"]
+    assert order_field["description"]["suggested_value"] == START_ROOMS_ORDER_BASE_AT_END
+    assert rooms_field["description"]["suggested_value"] == [
+        {"room_id": "1"},
+        {"room_id": "3"},
+        {"room_id": "10"},
+    ]
 
 
 async def test_start_without_a_chosen_order_cleans_the_rooms_by_id(hass):
@@ -293,11 +307,18 @@ async def test_the_untouched_default_list_is_not_stored(hass):
     )
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"start_rooms": _suggested_rooms(result)}
+        result["flow_id"],
+        {
+            "start_rooms": [
+                {"room_id": room_id} for room_id in _suggested_rooms(result)
+            ]
+        },
     )
     await hass.async_block_till_done()
 
-    assert result["options"] == {}
+    assert CONF_START_ROOMS_ORDER in result["options"]
+    assert result["options"][CONF_START_ROOMS_ORDER] == START_ROOMS_ORDER_BASE_AT_END
+    assert "start_rooms" not in result["options"]
     source.segments.append(Segment("11", "Cellar"))  # A room added to the map later.
     await _call(hass, "start")
     assert source.calls == [("clean", ["1", "3", "10", "11"])]
@@ -311,7 +332,8 @@ async def test_rooms_can_be_changed_later_in_the_options(hass):
     assert result["type"] == "form"
     assert _suggested_rooms(result) == ["1", "2", "3"]
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"start_rooms": ["2", "3"]}
+        result["flow_id"],
+        {"start_rooms": [{"room_id": "2"}, {"room_id": "3"}]},
     )
     assert result["type"] == "create_entry"
     await _call(hass, "start")

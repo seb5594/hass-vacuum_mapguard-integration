@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Add a cleaning scheme selector and a draggable room list to the config flow. Manual room ordering is saved as its own scheme.
+
 ## 1.1.4
 
 - Disabling the integration entry now gives the original vacuum its entity ID back, so dashboards and automations keep working. Enabling the entry swaps them again. Reloads and restarts keep the swap.

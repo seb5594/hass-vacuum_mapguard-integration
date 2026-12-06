@@ -10,3 +10,9 @@ CONF_ORIGINAL_ENTITY_ID = "original_entity_id"
 
 # Option: IDs of the rooms `vacuum.start` cleans, in this order. Empty means all rooms.
 CONF_START_ROOMS = "start_rooms"
+# UI preference only; the vacuum still receives the room IDs from CONF_START_ROOMS.
+CONF_START_ROOMS_ORDER = "start_rooms_order"
+
+START_ROOMS_ORDER_BASE_AT_END = "base_at_end"
+START_ROOMS_ORDER_BASE_AT_START = "base_at_start"
+START_ROOMS_ORDER_MANUAL = "manual"

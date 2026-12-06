@@ -44,14 +44,18 @@ dashboards, automations, schedules and voice assistants protect the map without 
 ## Setup
 
 1. **Pick your vacuum.** Only vacuums that support cleaning by area are listed.
-2. **Optional: set the room order.** A list shows the rooms your vacuum reports, with the names
-   from the vacuum's own app, in the order Start would clean them without any setting (ascending
-   by room ID). Drag a room to move it, remove one to skip it (handy for a balcony or a garage) and
-   pick it from the list again to bring it back. Leave the list untouched and Start cleans all
-   rooms.
+2. **Choose the cleaning scheme.** The default, **Finish at the base**, keeps the standard room
+   order: ascending by room ID. **Start at the base** reverses that order. The vacuum still decides
+   how it follows the requested sequence, so these are ordering presets rather than a route map.
+3. **Arrange the rooms.** Each room has its own row. Drag a row to move that room, remove it to skip
+   it (for example, a balcony or garage), and add it again to include it. If you change the order,
+   the scheme is saved as **Manual**. Leave the default room list unchanged and `vacuum.start` keeps
+   cleaning all rooms, including rooms added to the map later.
 
 You can change the rooms later under **Settings > Devices & services > Vacuum MapGuard >
-Configure**. The change applies right away.
+Configure**. The change applies right away. Once you choose a preset other than the default, or edit
+the room list, the saved list contains the rooms currently shown. Add new rooms to that list if you
+want them included.
 
 Whether your vacuum really follows the order is up to its firmware.
 

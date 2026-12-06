@@ -12,10 +12,15 @@
         }
       },
       "rooms": {
-        "title": "Startreihenfolge",
-        "description": "Optional. Das ist die Reihenfolge, in der Start deine Räume reinigt, so wie der Sauger sie ohne eigene Reihenfolge reinigen würde. Ziehe einen Raum, um ihn zu verschieben, entferne einen, um ihn zu überspringen, und wähle ihn aus der Liste erneut aus, um ihn zurückzuholen. Lässt du die Liste unverändert, werden alle Räume gereinigt. Du kannst das später unter Konfigurieren ändern.",
+        "title": "Reinigungsfolge",
+        "description": "Wähle die Reihenfolge der Räume. Standardmäßig folgt die Liste der aufsteigenden Raum-ID; die Reinigung soll damit an der Basis enden. Du kannst die Reihenfolge umkehren oder die Zeilen selbst anordnen. Jeder Raum steht in einer eigenen Zeile: Ziehe ihn an die gewünschte Stelle, entferne ihn zum Überspringen oder füge ihn wieder hinzu. Eine manuell geänderte Reihenfolge wird als Manuell gespeichert. Du kannst sie später unter Konfigurieren ändern.",
         "data": {
-          "start_rooms": "Räume"
+          "start_rooms_order": "Reinigungsschema",
+          "start_rooms": "Raumreihenfolge"
+        },
+        "data_description": {
+          "start_rooms_order": "Home Assistant kennt die Entfernung der Räume zur Basis nicht. Die Auswahl ändert nur die Reihenfolge; wie der Staubsauger sie abfährt, entscheidet seine Firmware.",
+          "start_rooms": "Entferne einen Raum, um ihn zu überspringen. Füge ihn wieder hinzu, um ihn einzuschließen."
         }
       }
     },
@@ -42,15 +47,36 @@
   "options": {
     "step": {
       "init": {
-        "title": "Startreihenfolge",
-        "description": "Optional. Das ist die Reihenfolge, in der Start deine Räume reinigt. Ziehe einen Raum, um ihn zu verschieben, entferne einen, um ihn zu überspringen, und wähle ihn aus der Liste erneut aus, um ihn zurückzuholen. Lässt du die Liste unverändert, werden alle Räume gereinigt.",
+        "title": "Reinigungsfolge",
+        "description": "Wähle die Reihenfolge der Räume. Standardmäßig folgt die Liste der aufsteigenden Raum-ID; die Reinigung soll damit an der Basis enden. Du kannst die Reihenfolge umkehren oder die Zeilen selbst anordnen. Jeder Raum steht in einer eigenen Zeile: Ziehe ihn an die gewünschte Stelle, entferne ihn zum Überspringen oder füge ihn wieder hinzu. Eine manuell geänderte Reihenfolge wird als Manuell gespeichert.",
         "data": {
-          "start_rooms": "Räume"
+          "start_rooms_order": "Reinigungsschema",
+          "start_rooms": "Raumreihenfolge"
+        },
+        "data_description": {
+          "start_rooms_order": "Home Assistant kennt die Entfernung der Räume zur Basis nicht. Die Auswahl ändert nur die Reihenfolge; wie der Staubsauger sie abfährt, entscheidet seine Firmware.",
+          "start_rooms": "Entferne einen Raum, um ihn zu überspringen. Füge ihn wieder hinzu, um ihn einzuschließen."
         }
       }
     },
     "abort": {
       "no_rooms": "Der Staubsauger meldet gerade keine Räume."
+    }
+  },
+  "selector": {
+    "room_order": {
+      "options": {
+        "base_at_end": "Reinigung an der Basis beenden",
+        "base_at_start": "Reinigung an der Basis beginnen",
+        "manual": "Manuell"
+      }
+    },
+    "ordered_room": {
+      "fields": {
+        "room_id": {
+          "name": "Raum"
+        }
+      }
     }
   }
 }

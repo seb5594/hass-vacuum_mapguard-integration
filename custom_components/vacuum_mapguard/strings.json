@@ -12,10 +12,15 @@
         }
       },
       "rooms": {
-        "title": "Start order",
-        "description": "Optional. This is the order Start cleans your rooms in, as the vacuum would clean them without a custom order. Drag a room to move it, remove one to skip it and pick it from the list again to bring it back. Leave the list as it is to clean all rooms. You can change this later under Configure.",
+        "title": "Cleaning order",
+        "description": "Choose how the rooms are ordered. The default follows the standard room-ID order and is intended to finish at the base. Choose the reverse direction or arrange the rows manually. Each room has its own row: drag it to move it, remove it to skip it, and add it again to include it. A manually changed order is saved as Manual. You can change this later under Configure.",
         "data": {
-          "start_rooms": "Rooms"
+          "start_rooms_order": "Cleaning scheme",
+          "start_rooms": "Room order"
+        },
+        "data_description": {
+          "start_rooms_order": "Home Assistant does not know which room is nearest to the base. This changes only the room order; the vacuum's firmware decides how it follows it.",
+          "start_rooms": "Remove a room to skip it. Add it again to include it."
         }
       }
     },
@@ -42,15 +47,36 @@
   "options": {
     "step": {
       "init": {
-        "title": "Start order",
-        "description": "Optional. This is the order Start cleans your rooms in. Drag a room to move it, remove one to skip it and pick it from the list again to bring it back. Leave the list as it is to clean all rooms.",
+        "title": "Cleaning order",
+        "description": "Choose how the rooms are ordered. The default follows the standard room-ID order and is intended to finish at the base. Choose the reverse direction or arrange the rows manually. Each room has its own row: drag it to move it, remove it to skip it, and add it again to include it. A manually changed order is saved as Manual.",
         "data": {
-          "start_rooms": "Rooms"
+          "start_rooms_order": "Cleaning scheme",
+          "start_rooms": "Room order"
+        },
+        "data_description": {
+          "start_rooms_order": "Home Assistant does not know which room is nearest to the base. This changes only the room order; the vacuum's firmware decides how it follows it.",
+          "start_rooms": "Remove a room to skip it. Add it again to include it."
         }
       }
     },
     "abort": {
       "no_rooms": "The vacuum doesn't report any rooms right now."
+    }
+  },
+  "selector": {
+    "room_order": {
+      "options": {
+        "base_at_end": "Finish at the base",
+        "base_at_start": "Start at the base",
+        "manual": "Manual"
+      }
+    },
+    "ordered_room": {
+      "fields": {
+        "room_id": {
+          "name": "Room"
+        }
+      }
     }
   }
 }
