@@ -126,7 +126,7 @@ def _rooms_schema(rooms: list[Segment], chosen: list[str], scheme: str) -> vol.S
     suggestion = [{"room_id": room_id} for room_id in _displayed_room_ids(rooms, chosen, scheme)]
     return vol.Schema(
         {
-            vol.Required(
+            vol.Optional(
                 CONF_START_ROOMS_ORDER,
                 description={"suggested_value": scheme},
             ): order_scheme,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+- Keep the cleaning scheme optional in the flow schema so clients that submit the existing room list without a dropdown value retain the default scheme.
+
 ## 1.1.5
 
 - Add a cleaning scheme selector and a draggable room list to the config flow. Manual room ordering is saved as its own scheme.
