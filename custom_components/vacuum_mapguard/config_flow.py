@@ -104,9 +104,10 @@ def _rooms_schema(rooms: list[Segment], chosen: list[str], scheme: str) -> vol.S
             mode=SelectSelectorMode.DROPDOWN,
         )
     )
+    room_picker_config = room_picker.serialize()["selector"]
     ordered_rooms = ObjectSelector(
         ObjectSelectorConfig(
-            fields={"room_id": {"selector": room_picker, "required": True}},
+            fields={"room_id": {"selector": room_picker_config, "required": True}},
             label_field="room_id",
             multiple=True,
             translation_key="ordered_room",

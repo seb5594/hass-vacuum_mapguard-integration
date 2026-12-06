@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.7
+
+- Serialize the room selector nested inside the sortable list for compatibility with Home Assistant 2026.3.
+
 ## 1.1.6
 
 - Keep the cleaning scheme optional in the flow schema so clients that submit the existing room list without a dropdown value retain the default scheme.
