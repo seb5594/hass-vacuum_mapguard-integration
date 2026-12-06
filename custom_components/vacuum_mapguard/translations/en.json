@@ -12,7 +12,7 @@
         }
       },
       "rooms": {
-        "title": "Cleaning order",
+        "title": "Room cleaning order",
         "description": "Choose how the rooms are ordered. The default follows the standard room-ID order and is intended to finish at the base. Choose the reverse direction or arrange the rows manually. Each room has its own row: drag it to move it, remove it to skip it, and add it again to include it. A manually changed order is saved as Manual. You can change this later under Configure.",
         "data": {
           "start_rooms_order": "Cleaning scheme",
@@ -47,7 +47,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Cleaning order",
+        "title": "Room cleaning order",
         "description": "Choose how the rooms are ordered. The default follows the standard room-ID order and is intended to finish at the base. Choose the reverse direction or arrange the rows manually. Each room has its own row: drag it to move it, remove it to skip it, and add it again to include it. A manually changed order is saved as Manual.",
         "data": {
           "start_rooms_order": "Cleaning scheme",

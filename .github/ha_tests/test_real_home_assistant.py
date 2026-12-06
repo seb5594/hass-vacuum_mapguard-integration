@@ -126,7 +126,9 @@ async def _wrap(
     if result["type"] == "form" and result["step_id"] == "rooms":
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {"start_rooms": [{"room_id": room_id} for room_id in rooms]} if rooms else {},
+            {"start_rooms": [{"room_id": _room_value(room_id)} for room_id in rooms]}
+            if rooms
+            else {},
         )
     assert result["type"] == "create_entry", result
     await hass.async_block_till_done()
@@ -237,12 +239,17 @@ async def test_start_cleans_the_chosen_rooms_in_the_chosen_order(hass):
 SCATTERED_ROOMS = [Segment("10", "Garage"), Segment("3", "Bedroom"), Segment("1", "Kitchen")]
 
 
+def _room_value(room_id: str) -> str:
+    room = next(room for room in [*THREE_ROOMS, *SCATTERED_ROOMS] if room.id == room_id)
+    return f"{room.id}. {room.name}"
+
+
 def _suggested_rooms(form: dict) -> list[str]:
     marker = next(key for key in form["data_schema"].schema if key == "start_rooms")
     return [room["room_id"] for room in marker.description["suggested_value"]]
 
 
-async def test_config_flow_lists_the_rooms_of_the_vacuum_by_id(hass):
+async def test_config_flow_lists_the_rooms_of_the_vacuum_by_id_and_name(hass):
     await _set_up_source(hass, SCATTERED_ROOMS)
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -251,7 +258,7 @@ async def test_config_flow_lists_the_rooms_of_the_vacuum_by_id(hass):
     )
 
     assert result["step_id"] == "rooms"
-    assert _suggested_rooms(result) == ["1", "3", "10"]
+    assert _suggested_rooms(result) == ["1. Kitchen", "3. Bedroom", "10. Garage"]
 
 
 async def test_the_rooms_form_reaches_the_frontend_as_a_sortable_list(hass, hass_client):
@@ -278,15 +285,15 @@ async def test_the_rooms_form_reaches_the_frontend_as_a_sortable_list(hass, hass
     assert room_selector["label_field"] == "room_id"
     select = room_selector["fields"]["room_id"]["selector"]["select"]
     assert select["options"] == [
-        {"value": "1", "label": "Kitchen"},
-        {"value": "3", "label": "Bedroom"},
-        {"value": "10", "label": "Garage"},
+        {"value": "1. Kitchen", "label": "1. Kitchen"},
+        {"value": "3. Bedroom", "label": "3. Bedroom"},
+        {"value": "10. Garage", "label": "10. Garage"},
     ]
     assert order_field["description"]["suggested_value"] == START_ROOMS_ORDER_BASE_AT_END
     assert rooms_field["description"]["suggested_value"] == [
-        {"room_id": "1"},
-        {"room_id": "3"},
-        {"room_id": "10"},
+        {"room_id": "1. Kitchen"},
+        {"room_id": "3. Bedroom"},
+        {"room_id": "10. Garage"},
     ]
 
 
@@ -330,10 +337,10 @@ async def test_rooms_can_be_changed_later_in_the_options(hass):
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] == "form"
-    assert _suggested_rooms(result) == ["1", "2", "3"]
+    assert _suggested_rooms(result) == ["1. Kitchen", "2. Hallway", "3. Bedroom"]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {"start_rooms": [{"room_id": "2"}, {"room_id": "3"}]},
+        {"start_rooms": [{"room_id": "2. Hallway"}, {"room_id": "3. Bedroom"}]},
     )
     assert result["type"] == "create_entry"
     await _call(hass, "start")

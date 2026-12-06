@@ -12,7 +12,7 @@
         }
       },
       "rooms": {
-        "title": "Reinigungsfolge",
+        "title": "Raumreinigungsfolge",
         "description": "Wähle die Reihenfolge der Räume. Standardmäßig folgt die Liste der aufsteigenden Raum-ID; die Reinigung soll damit an der Basis enden. Du kannst die Reihenfolge umkehren oder die Zeilen selbst anordnen. Jeder Raum steht in einer eigenen Zeile: Ziehe ihn an die gewünschte Stelle, entferne ihn zum Überspringen oder füge ihn wieder hinzu. Eine manuell geänderte Reihenfolge wird als Manuell gespeichert. Du kannst sie später unter Konfigurieren ändern.",
         "data": {
           "start_rooms_order": "Reinigungsschema",
@@ -47,7 +47,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Reinigungsfolge",
+        "title": "Raumreinigungsfolge",
         "description": "Wähle die Reihenfolge der Räume. Standardmäßig folgt die Liste der aufsteigenden Raum-ID; die Reinigung soll damit an der Basis enden. Du kannst die Reihenfolge umkehren oder die Zeilen selbst anordnen. Jeder Raum steht in einer eigenen Zeile: Ziehe ihn an die gewünschte Stelle, entferne ihn zum Überspringen oder füge ihn wieder hinzu. Eine manuell geänderte Reihenfolge wird als Manuell gespeichert.",
         "data": {
           "start_rooms_order": "Reinigungsschema",

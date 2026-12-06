@@ -62,6 +62,11 @@ def _preset_room_ids(rooms: list[Segment], scheme: str) -> list[str]:
     return room_ids
 
 
+def _room_label(room: Segment) -> str:
+    """Return a readable, unique label for a room selector row."""
+    return f"{room.id}. {room.name}"
+
+
 def _room_order_scheme(options: dict[str, Any]) -> str:
     """Return the saved scheme, treating older custom lists as manual."""
     scheme = options.get(CONF_START_ROOMS_ORDER)
@@ -77,11 +82,13 @@ def _room_order_scheme(options: dict[str, Any]) -> str:
 
 
 def _room_ids_from_input(user_input: dict[str, Any], rooms: list[Segment]) -> list[str]:
-    """Read the room IDs from the ordered object rows and discard duplicates."""
+    """Read room IDs from the ordered labels and discard duplicates."""
     valid_ids = {room.id for room in rooms}
+    labels_to_ids = {_room_label(room): room.id for room in rooms}
     chosen: list[str] = []
     for item in user_input.get(CONF_START_ROOMS) or []:
-        room_id = item.get("room_id") if isinstance(item, dict) else item
+        room_value = item.get("room_id") if isinstance(item, dict) else item
+        room_id = labels_to_ids.get(room_value, room_value)
         if isinstance(room_id, str) and room_id in valid_ids and room_id not in chosen:
             chosen.append(room_id)
     return chosen
@@ -100,7 +107,10 @@ def _rooms_schema(rooms: list[Segment], chosen: list[str], scheme: str) -> vol.S
     """Show the scheme selector above a reorderable row for each room."""
     room_picker = SelectSelector(
         SelectSelectorConfig(
-            options=[SelectOptionDict(value=room.id, label=room.name) for room in rooms],
+            options=[
+                SelectOptionDict(value=_room_label(room), label=_room_label(room))
+                for room in rooms
+            ],
             mode=SelectSelectorMode.DROPDOWN,
         )
     )
@@ -124,7 +134,11 @@ def _rooms_schema(rooms: list[Segment], chosen: list[str], scheme: str) -> vol.S
             translation_key="room_order",
         )
     )
-    suggestion = [{"room_id": room_id} for room_id in _displayed_room_ids(rooms, chosen, scheme)]
+    labels_by_id = {room.id: _room_label(room) for room in rooms}
+    suggestion = [
+        {"room_id": labels_by_id[room_id]}
+        for room_id in _displayed_room_ids(rooms, chosen, scheme)
+    ]
     return vol.Schema(
         {
             vol.Optional(

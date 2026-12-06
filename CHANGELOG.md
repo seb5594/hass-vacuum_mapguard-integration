@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.8
+
+- Show each room's ID and name in the cleaning order list and call the flow Room cleaning order.
+
 ## 1.1.7
 
 - Serialize the room selector nested inside the sortable list for compatibility with Home Assistant 2026.3.
